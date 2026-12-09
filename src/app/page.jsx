@@ -1,69 +1,114 @@
 'use client';
 
-import {Books} from "@/components/books/books";
-import BookList from "@/components/books/list";
-import { ArrowRight, Search, X } from "lucide-react";
-import { useState } from "react";
+import AddBookForm from "@/components/books/add-book-form";
+import BookList from "@/components/books/book-list";
+import { Books } from "@/components/books/books";
+import SearchForm from "@/components/books/search-form";
+import UIState from "@/components/ui/ui-state";
+import React, { useState } from "react";
 
 export default function App() {
-  const [searchKey, setSearchKey] = useState('');
   const [books, setBooks] = useState(Books);
+  const [searchValue, setSearchValue] = useState('');
+  const [appliedSearch, setAppliedSearch] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
 
-    const searchBooks = () => {
-     const searchValue = searchKey.toLowerCase();
-      const filteredBooks = Books.filter((book) =>
-       book.title.toLowerCase().includes(searchValue),
+  const handleSearch = () => {
+    setIsLoading(true);
+    setError("");
+    setSuccess("");
+    setTimeout(() => {
+      const keyword = searchValue.trim();
+      setAppliedSearch(keyword);
+      setIsLoading(false);
+    }, 3000)
+  }
+
+  const handleClear = () => {
+    setIsLoading(false);
+    setSearchValue('');
+    setAppliedSearch('');
+    setError('');
+    setSuccess('');
+  }
+
+  const filteredBooks = books.filter((book) => {
+    const keyword = appliedSearch.toLowerCase();
+    return (
+      book.title.toLowerCase().includes(keyword) ||
+      book.author.toLowerCase().includes(keyword) ||
+      book.category.toLowerCase().includes(keyword)
     );
-    setBooks(filteredBooks);
-  };
+  });
+
+   const handleAddBook = (bookData) => {
+    const newBook = {
+     id: Date.now(),
+     ...bookData,
+    };
+ 
+    setBooks((previousBooks)=> [...previousBooks, newBook]);
+    setSuccess(`"${bookData.title}" added successfully`);
+    setError("");
+    setSearchValue("");
+    setAppliedSearch("");
+   };
+
   return (
-    <div className='flex flex-col justify-between items-center gap-4'>
-      {/* <Header /> */}
-        
-        <header className="flex w-2xl justify-between items-center gap-6 mt-2 p-4 pb-2 border border-blue-500 rounded-3xl shadow-lg">
-            <h1 className="font-light"> DevZee Library </h1>
-               
-        <div className="flex flex-col gap-2">
-          <div className="flex gap-4 items-center border border-gray-400 rounded-3xl p-1">
-            <Search size={18} className="text-gray-300"/>
-            <input
-            type = 'text'
-            placeholder='Search Books'
-            value={searchKey} 
-            onChange={(e) => setSearchKey(e.target.value)}
-            />
-            
-            <button 
-            onClick={searchBooks}
-            className="hover:cursor-pointer">
-              <ArrowRight 
-              size={18}
-              className="text-gray-400"/>
-            </button>
+    <main className="mx-auto max-w-5xl space-y-8 px-5 py-10">
+      {/* Header */}
+      <header>
+        <h1 className="text-3xl font-bold tracking-tight text-gray-900">
+          DevZee Library
+        </h1>
+        <p className="mt-2 text-sm text-gray-600">
+          Discover and manage your favorite books
+        </p>
+      </header>
 
-            {searchKey ? (
-              <button  
-                className="hover:cursor-pointer"
-                onClick={() => setSearchKey('')}
-              > 
-                <X size={18}/>
-              </button>
-              ) : null}
-            </div>   
-          </div>
-                    
-                  <nav className="space-x-4">
-                      <a href='#'>Home</a>
-                      <a href='#'>Books</a>
-                      <a href='#'>About</a>
-                  </nav>
-                  </header>
-
-            <BookList Books={books}/>
-
-          </div>
-  ) 
-} 
+      {/* Search */}
+      <section className="space-y-4 rounded-xl border border-gray-200 bg-white p-5">
+        <h2 className="text-lg font-semibold">Find Books</h2>
+        <SearchForm
+          searchValue={searchValue}
+          onSearchChange={setSearchValue}
+          onSearch={handleSearch}
+          onClear={handleClear}
+        />
+      </section>
 
 
+      {/* Add Book */}
+      <section className="space-y-4">
 
+        {success && <UIState type='success' message={success} />}
+        <AddBookForm onAddBook = {handleAddBook}/>
+      </section>
+
+
+      {/* Book List */}
+      <section className="space-y-5">
+        <div className="flex items-center justify-between">
+          <h2 className="text-xl font-semibold">Available Books</h2>
+          {!isLoading && !error && (
+            <span className="text-sm text-gray-500">
+              {filteredBooks.length} results
+            </span>
+          )}
+        </div>
+
+        {isLoading ? (
+          <UIState type="loading" message="Searching Books" />
+        ) : error ? (
+          <UIState type="error" message="error" />
+        ) : filteredBooks.length === 0 ? (
+          <UIState type="empty" message="No books found, Try another keyword" />
+        ) : (
+          <BookList Books={filteredBooks} />
+        )}
+      </section>
+    </main>
+  );
+}
